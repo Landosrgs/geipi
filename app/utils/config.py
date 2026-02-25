@@ -42,14 +42,26 @@ class GeminiClientSettings(BaseModel):
     secure_1psid: str = Field(..., description="Gemini Secure 1PSID")
     secure_1psidts: str = Field(..., description="Gemini Secure 1PSIDTS")
     proxy: Optional[str] = Field(default=None, description="Proxy URL for this Gemini client")
+    http_proxy: Optional[str] = Field(default=None, description="HTTP/HTTPS proxy URL")
+    socks5_proxy: Optional[str] = Field(default=None, description="SOCKS5 proxy URL")
 
-    @field_validator("proxy", mode="before")
+    @field_validator("proxy", "http_proxy", "socks5_proxy", mode="before")
     @classmethod
     def _blank_proxy_to_none(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
             return None
         stripped = value.strip()
         return stripped or None
+
+    @property
+    def effective_proxy(self) -> Optional[str]:
+        if self.proxy:
+            return self.proxy
+        if self.socks5_proxy:
+            return self.socks5_proxy
+        if self.http_proxy:
+            return self.http_proxy
+        return None
 
 
 class GeminiModelConfig(BaseModel):

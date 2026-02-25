@@ -26,7 +26,7 @@ class GeminiClientPool(metaclass=Singleton):
                 client_id=c.id,
                 secure_1psid=c.secure_1psid,
                 secure_1psidts=c.secure_1psidts,
-                proxy=c.proxy,
+                proxy=c.effective_proxy,
             )
             self._clients.append(client)
             self._id_map[c.id] = client
@@ -113,3 +113,7 @@ class GeminiClientPool(metaclass=Singleton):
     def status(self) -> Dict[str, bool]:
         """Return running status for each client."""
         return {client.id: client.running() for client in self._clients}
+
+    @classmethod
+    def reset_instance(cls) -> None:
+        Singleton._instances.pop(cls, None)

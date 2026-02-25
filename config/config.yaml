@@ -21,7 +21,7 @@ gemini:
     - id: "example-id-1"   # Arbitrary client ID
       secure_1psid: "YOUR_SECURE_1PSID_HERE"
       secure_1psidts: "YOUR_SECURE_1PSIDTS_HERE"
-      proxy: null          # Optional proxy URL (null/empty means direct connection)
+      proxy: null          # Optional proxy URL for this client, supports http:// and socks5://
   timeout: 300             # Init timeout in seconds (Not less than 30s)
   watchdog_timeout: 60     # Watchdog timeout in seconds (Not more than 75s)
   auto_refresh: true       # Auto-refresh session cookies

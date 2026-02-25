@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.responses import ORJSONResponse
 from loguru import logger
 
+from .server.admin import router as admin_router
 from .server.chat import router as chat_router
 from .server.health import router as health_router
 from .server.images import router as images_router
@@ -52,13 +53,17 @@ async def _run_retention_cleanup(stop_event: asyncio.Event) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     cleanup_stop_event = asyncio.Event()
+    clients_ready = False
 
     pool = GeminiClientPool()
     try:
         await pool.init()
+        clients_ready = True
     except Exception as e:
-        logger.exception(f"Failed to initialize Gemini clients: {e}")
-        raise
+        logger.exception(f"Failed to initialize Gemini clients at startup: {e}")
+        logger.warning(
+            "Server will continue in degraded mode. Configure valid Gemini clients via /admin."
+        )
 
     cleanup_task = asyncio.create_task(_run_retention_cleanup(cleanup_stop_event))
     # Give the cleanup task a chance to start and surface immediate failures.
@@ -70,7 +75,10 @@ async def lifespan(app: FastAPI):
             logger.exception("LMDB retention cleanup task failed to start.")
             raise
 
-    logger.info(f"Gemini clients initialized: {[c.id for c in pool.clients]}.")
+    if clients_ready:
+        logger.info(f"Gemini clients initialized: {[c.id for c in pool.clients]}.")
+    else:
+        logger.warning("Gemini clients are not ready yet.")
     logger.info("Gemini API Server ready to serve requests.")
 
     try:
@@ -102,5 +110,6 @@ def create_app() -> FastAPI:
     app.include_router(health_router, tags=["Health"])
     app.include_router(chat_router, tags=["Chat"])
     app.include_router(images_router, tags=["Images"])
+    app.include_router(admin_router, tags=["Admin"])
 
     return app
